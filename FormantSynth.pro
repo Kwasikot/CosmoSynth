@@ -29,7 +29,11 @@ SOURCES += main.cpp\
 #    dsp/psample.cpp \
     fft/fft.cpp \
     openglwindow/openglwindow.cpp \
-    openglwindow/trianglewindow.cpp \
+    openglwindow/glvisualizerwidget.cpp \
+    openglwindow/bigbangscene.cpp \
+    openglwindow/blastsphere.cpp \
+    openglwindow/common2.cpp \
+    openglwindow/particle_render.cpp \
     qtaudiodriver.cpp \
     wave_in.cpp \
     ploter.cpp \
@@ -76,7 +80,13 @@ HEADERS  += mainwindow.h \
     fft/fft.h \
     complex.h \
     openglwindow/openglwindow.h \
-    openglwindow/trianglewindow.h \
+    openglwindow/glvisualizerwidget.h \
+    openglwindow/bigbangscene.h \
+    openglwindow/blastsphere.h \
+    openglwindow/common2.h \
+    openglwindow/particle_render.h \
+    openglwindow/particle.h \
+    openglwindow/scene.h \
     qtaudiodriver.h \
     wave_in.h \
     dsp/pvoc.h \
@@ -129,4 +139,6 @@ DEPENDPATH += $$PWD/3PartyLibs/qwt
 
 INCLUDEPATH += $$PWD/3PartyLibs
 DEPENDPATH += $$PWD/3PartyLibs
+
+RESOURCES += res.qrc
 

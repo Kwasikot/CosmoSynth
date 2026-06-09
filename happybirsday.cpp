@@ -6,6 +6,7 @@
 #include "envelope.h"
 #include "common.h"
 #include "buffer.h"
+#include "qtaudiodriver.h"
 #include <QString>
 #include <QFile>
 #include <QStringList>
@@ -15,9 +16,11 @@
 Happybirsday::Happybirsday()
 {
     buffer = 0;
+    song = 0;
+    progress_bar = 0;
+    isPlaying = false;
+    vizTimerId = startTimer(33);
     timer.restart();
-    startTimer(100);
-
 }
 
 std::vector<Notestruct> Happybirsday::parse_hb_notes(QString file)
@@ -55,30 +58,33 @@ std::vector<Notestruct> Happybirsday::parse_hb_notes(QString file)
 
 void Happybirsday::generate_play_wave(std::vector<Notestruct>& song)
 {
-    int n_note = 0;
-    float total_time = (*(song.end()-1)).t_end+2;
-    buffer = new Buffer(48000,total_time,2);
-    isPlaying =  true;
-    bool bBufferSended = false;
-    for(auto ns=song.begin(); ns!=song.end(); ns++,n_note++)
-    {
+    if (song.empty())
+        return;
+
+    float total_time = (*(song.end() - 1)).t_end + 2;
+    buffer = new Buffer(48000, total_time, 2);
+    buffer->bStreaming = true;
+    buffer->bWrited = false;
+
+    bool bufferStarted = false;
+    for (auto ns = song.begin(); ns != song.end(); ++ns) {
+        if (!isPlaying)
+            break;
+
         float t_start = (*ns).t_start;
         float t_end = (*ns).t_end;
         int channel = (*ns).channel;
         synt->SetCurrentPatch(channel);
-        if( isPlaying &&  synt->isChannelEnabled(channel)) //only piano channel
-          synt->write_note(buffer,long(t_start*48000),(*ns).note,t_end-t_start);
-        //if(progress_bar)
-        //   progress_bar->setValue(((float)n_note/song.size()) * 100);
+        if (synt->isChannelEnabled(channel))
+            synt->write_note(buffer, long(t_start * 48000), (*ns).note, t_end - t_start);
 
-        if(!bBufferSended)
-        {
+        if (!bufferStarted) {
             synt->out_buffer(buffer);
-            bBufferSended = true;
+            bufferStarted = true;
         }
     }
 
-
+    buffer->bWrited = true;
 }
 
 void Happybirsday::generate_wave_file(std::vector<Notestruct>& song, QProgressBar* progress_bar)
@@ -163,17 +169,20 @@ void Happybirsday::Play(std::vector<Notestruct>* song, QProgressBar* progress_ba
 {
     this->song = song;
     this->progress_bar = progress_bar;
+    for (auto& n : *song) {
+        n.isPlayed = false;
+        n.isShown = false;
+    }
+    timer.restart();
     isPlaying = true;
-
 }
 
 void Happybirsday::Stop()
 {
     isPlaying = false;
-    if(buffer!=0)
-    {
-        buffer->timeEnd = QTime::currentTime().addMSecs(1000);
-    }
+    QtAudioDriver::sharedInstance()->stopPlayback();
+    if (buffer != 0)
+        buffer->timeEnd = QTime::currentTime();
 }
 
 

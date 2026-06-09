@@ -3,27 +3,29 @@
 
 #include "openglwindow.h"
 #include "happybirsday.h"
-#include <QColor>
-#include <QPainter>
 #include <vector>
+
+class BigBangScene;
+class ParticleRender;
 
 class TriangleWindow : public OpenGLWindow
 {
     Q_OBJECT
 public:
     TriangleWindow();
+    ~TriangleWindow();
 
     void initialize() override;
-    void render(QPainter* painter) override;
+    void render() override;
 
 public slots:
     void notePlaySlot(std::vector<Notestruct>* song, Notestruct note);
     void initSlot();
 
 private:
-    QColor m_noteColor;
-    float m_rotation;
-    int m_lastNote;
+    BigBangScene* scene;
+    ParticleRender* prender;
+    bool glReady;
 };
 
 #endif

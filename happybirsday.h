@@ -43,6 +43,8 @@ public:
     std::vector<Notestruct>* song;
     QProgressBar*            progress_bar;
 
+    int vizTimerId;
+
     Happybirsday();
     void set_synth(Syntezer* s);
     void generate_wave_file(std::vector<Notestruct>& song, QProgressBar* progress_bar);

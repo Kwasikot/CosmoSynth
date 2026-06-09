@@ -1,6 +1,7 @@
 #include <QFileDialog>
 #include <QDir>
 #include <QtConcurrentRun>
+#include <QFutureWatcher>
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "test.h"
@@ -11,8 +12,9 @@
 #include "channelsdlg.h"
 #include "FM/fm_dialog.h"
 #include "synttestform.h"
-#include "openglwindow/trianglewindow.h"
+#include "openglwindow/glvisualizerwidget.h"
 #include "happybirsday.h"
+#include "qtaudiodriver.h"
 #include "ui_nessyntform.h"
 #include "ui_fm_dialog.h"
 #include <QKeyEvent>
@@ -30,10 +32,13 @@ QString input_file;
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow),
-    gl_window(0)
+    gl_widget(0),
+    synthWatcher(0)
 {
     ui->setupUi(this);
     isPlaying = false;
+
+    QtAudioDriver::sharedInstance();
 
     input_file = "oh-yeah-everything-is-fine.wav";
     connect(ui->actionSound_driver, SIGNAL(triggered(bool)), this, SLOT(on_sound_Settings()));
@@ -90,17 +95,9 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(ui->pianoWidget, SIGNAL(sigMouseKeyDown(int)),  fwidget3->synt, SLOT(on_key_press(int)));
     connect(ui->pianoWidget, SIGNAL(sigMouseKeyRelease(int)), fwidget3->synt, SLOT(on_key_release(int)));
 
-    QSurfaceFormat format;
-    format.setSamples(16);
-    gl_window = new TriangleWindow();
-    gl_window->setFormat(format);
-    gl_window->resize(600, 600);
-    gl_window->setAnimating(true);
-    gl_window->show();
-    QWidget* glWidget = QWidget::createWindowContainer(gl_window, this);
-    ui->tabWidget->insertTab(4, glWidget, QIcon(), "OpenGL");
-
-    ui->tabWidget->setCurrentIndex(3);
+    gl_widget = new GlVisualizerWidget(this);
+    ui->tabWidget->insertTab(4, gl_widget, QIcon(), "OpenGL");
+    connect(ui->tabWidget, SIGNAL(currentChanged(int)), gl_widget, SLOT(update()));
 
     Test test;
 
@@ -170,8 +167,17 @@ QString MainWindow::selectedMidiFilePath() const
 
 void MainWindow::startMidiPlayback(const QString& fileName)
 {
-    if (fileName.isEmpty() || isPlaying)
+    if (fileName.isEmpty())
         return;
+
+    if (isPlaying)
+        on_stop_midi_clicked();
+
+    if (synthWatcher) {
+        synthWatcher->disconnect();
+        synthWatcher->deleteLater();
+        synthWatcher = 0;
+    }
 
     ChannelsDlg* channels_dlg = new ChannelsDlg(this);
     if (!channels_dlg->exec()) {
@@ -191,8 +197,8 @@ void MainWindow::startMidiPlayback(const QString& fileName)
     hb_song->set_synth(synt);
     connect(hb_song, SIGNAL(noteShow(QString)), ui->pianoWidget, SLOT(on_key_show(QString)));
     connect(hb_song, SIGNAL(noteHide(QString)), ui->pianoWidget, SLOT(on_key_hide(QString)));
-    if (gl_window)
-        connect(hb_song, &Happybirsday::notePlay, gl_window, &TriangleWindow::notePlaySlot);
+    if (gl_widget)
+        connect(hb_song, &Happybirsday::notePlay, gl_widget, &GlVisualizerWidget::notePlaySlot);
 
     std::vector<Notestruct>* notes = new std::vector<Notestruct>();
     *notes = hb_song->parse_hb_notes(fileName);
@@ -203,10 +209,25 @@ void MainWindow::startMidiPlayback(const QString& fileName)
         return;
     }
 
-    QtConcurrent::run(hb_song, &Happybirsday::generate_play_wave, *notes);
-    hb_song->Play(notes, 0);
-    isPlaying = true;
     ui->statusBar->showMessage(tr("Playing %1").arg(QFileInfo(fileName).fileName()));
+    isPlaying = true;
+    ui->tabWidget->setCurrentIndex(4);
+
+    hb_song->Play(notes, 0);
+    if (gl_widget && !notes->empty())
+        gl_widget->notePlaySlot(notes, (*notes)[0]);
+
+    synthWatcher = new QFutureWatcher<void>(this);
+    connect(synthWatcher, &QFutureWatcher<void>::finished, this, [this]() {
+        synthWatcher->deleteLater();
+        synthWatcher = 0;
+    });
+
+    Happybirsday* songObj = hb_song;
+    synthWatcher->setFuture(QtConcurrent::run([songObj]() {
+        if (songObj->song)
+            songObj->generate_play_wave(*songObj->song);
+    }));
 }
 
 void MainWindow::playMidiTxtFile(const QString& fileName)
@@ -225,11 +246,18 @@ void MainWindow::on_play_midi_clicked()
 
 void MainWindow::on_stop_midi_clicked()
 {
-    if (!isPlaying || !hb_song)
+    if (synthWatcher) {
+        synthWatcher->disconnect();
+        synthWatcher->deleteLater();
+        synthWatcher = 0;
+    }
+    if (!isPlaying && !hb_song)
         return;
-    hb_song->Stop();
-    delete hb_song;
-    hb_song = 0;
+    if (hb_song) {
+        hb_song->Stop();
+        delete hb_song;
+        hb_song = 0;
+    }
     isPlaying = false;
     ui->statusBar->clearMessage();
 }
@@ -406,6 +434,6 @@ void MainWindow::closeEvent(QCloseEvent* event)
        hb_song->Stop();
        delete hb_song;
    }
-   if (gl_window)
-       gl_window->hide();
+   if (gl_widget)
+       gl_widget->update();
 }

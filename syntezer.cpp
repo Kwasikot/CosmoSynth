@@ -16,7 +16,7 @@ Syntezer::Syntezer()
     pulse = 0;
     //pulse->open();
     alsa = 0;
-    qt = new QtAudioDriver();
+    qt = QtAudioDriver::sharedInstance();
     //connect(this, SIGNAL(sigDisableNote(char)),&alsa->mixer_thread, SLOT(disable_note(char)));
     bKeyPressed = false;
     bEnabled = false;
@@ -98,11 +98,9 @@ void Syntezer::on_key_release(int key_code)
    {
        buf = key2noteBuffer[key_code];
        buf->bWrited = true;
-       //QThread::currentThread()->msleep(50);
-       //fprintf(stderr,"disable note");
        msleep(50);
        double time_release = release_note(buf, key2note[key_code], (double)key_time[key_code].elapsed()/1000.) ;
-       buf->timeEnd = QTime::currentTime().addSecs(time_release);
+       buf->timeEnd = QTime::currentTime().addMSecs(int(time_release * 1000));
        key2noteBuffer.erase(key2noteBuffer.find(key_code));
 
    }

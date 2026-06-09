@@ -2,9 +2,10 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QFutureWatcher>
 #include "syntezer.h"
 
-class TriangleWindow;
+class GlVisualizerWidget;
 
 namespace Ui {
 class MainWindow;
@@ -50,7 +51,8 @@ private:
     void startMidiPlayback(const QString& fileName);
     Ui::MainWindow *ui;
     Syntezer* active_synth;
-    TriangleWindow* gl_window;
+    GlVisualizerWidget* gl_widget;
+    QFutureWatcher<void>* synthWatcher;
 
 };
 

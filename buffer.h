@@ -15,6 +15,7 @@ public:
     std::vector<double> samplesD;
     int              note;
     bool            bWrited;
+    bool            bStreaming;
     QTime           timeStart;
     QTime           timeEnd;  // then note is canceled by unpressing key
     double          duration; // default duration of note

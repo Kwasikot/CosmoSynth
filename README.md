@@ -7,9 +7,15 @@ License: GPL
 
 ## History
 
-I originally wrote this program by hand in C++, following one of the classic MIT articles on formant synthesis. In a later fork I added an OpenGL visualization — a small universe with particle streams driven by the music — but that visualization code was never preserved; only references to it remain in the repository.
+I originally wrote this program by hand in C++, following one of the classic MIT articles on formant synthesis. In a later fork I added an OpenGL visualization — a small universe with particle streams driven by the music and a piano-roll layout of the notes — but the glue code (`TriangleWindow`, shaders, and `Scene.h`) was never committed to git. The particle engine itself survived in the another fork and has now been restored in this build.
 
 This Windows build was put together with the help of a coding agent. Going forward, I will most likely keep extending the project through vibe coding — quick, iterative experiments rather than a strict long-term roadmap.
+
+## Demo
+
+[![FormantSynth demo](https://img.youtube.com/vi/aW4h4Ijj4y8/hqdefault.jpg)](https://www.youtube.com/watch?v=aW4h4Ijj4y8)
+
+Click the thumbnail to play the demo on YouTube.
 
 ## Features
 
@@ -19,7 +25,7 @@ This Windows build was put together with the help of a coding agent. Going forwa
 - **SVG formant UI** — visual formant control interface
 - **MIDI text playback** — play songs from `.txt` files in `midi_data/`
 - **On-screen piano** — keyboard input and note highlighting during playback
-- **OpenGL visualization** — simple animated view synced to played notes (a placeholder until the original particle-universe visualization is rebuilt)
+- **OpenGL visualization** — particle universe with motion blur and a scrolling piano-roll view synced to MIDI playback
 - **Audio output** — Qt Multimedia on Windows; ALSA/PulseAudio on Linux
 
 ## MIDI data format

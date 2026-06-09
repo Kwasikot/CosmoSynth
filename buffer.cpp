@@ -4,7 +4,8 @@ Buffer::Buffer()
 {
     samples.push_back(0);
     samplesD.push_back(0);
-    bWrited = false;    
+    bWrited = false;
+    bStreaming = false;    
 }
 
 Buffer::Buffer(int SampleRate, double duration, int channels)
@@ -19,6 +20,7 @@ Buffer::Buffer(int SampleRate, double duration, int channels)
         samplesD[i] = 0;
     }
     bWrited = false;
+    bStreaming = false;
     timeStart = QTime::currentTime();
 }
 
