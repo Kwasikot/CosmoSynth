@@ -4,6 +4,8 @@
 #include <QMainWindow>
 #include "syntezer.h"
 
+class TriangleWindow;
+
 namespace Ui {
 class MainWindow;
 }
@@ -16,6 +18,9 @@ public:
     bool isPlaying;
     explicit MainWindow(QWidget *parent = 0);
     void Play(QString fn="pulse_filt.wav");
+    void playMidiTxtFile(const QString& fileName);
+    void reloadMidiFileList();
+    QString selectedMidiFilePath() const;
     void keyPressEvent(QKeyEvent* event);
     void keyReleaseEvent(QKeyEvent* event);
     void closeEvent(QCloseEvent* event);
@@ -32,6 +37,9 @@ private slots:
     void on_load_patch();
 
     void play_test_song();
+    void on_play_midi_clicked();
+    void on_stop_midi_clicked();
+    void on_browse_midi_clicked();
 
 
     void on_tabWidget_currentChanged(QWidget *arg1);
@@ -39,8 +47,10 @@ private slots:
     void on_tabWidget_currentChanged(int index);
 
 private:
+    void startMidiPlayback(const QString& fileName);
     Ui::MainWindow *ui;
     Syntezer* active_synth;
+    TriangleWindow* gl_window;
 
 };
 

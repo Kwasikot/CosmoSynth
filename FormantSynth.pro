@@ -4,7 +4,7 @@
 #
 #-------------------------------------------------
 
-QT       += core gui svg xml concurrent multimedia
+QT       += core gui svg xml concurrent multimedia opengl
 unix: lessThan(QT_MAJOR_VERSION, 5): LIBS+=-lqwt -lasound -lpulse -lpulse-simple
 unix: greaterThan(QT_MAJOR_VERSION, 4): LIBS+=-lqwt-qt5 -lasound -lpulse -lpulse-simple
 
@@ -14,10 +14,10 @@ QMAKE_CXXFLAGS+=-g -std=c++11 -Wreorder
 TARGET = FormantSynth
 TEMPLATE = app
 
-INCLUDEPATH+=/usr/include/qwt
 INCLUDEPATH+=./dsp
 INCLUDEPATH+=./fft
 INCLUDEPATH+=./Formant
+INCLUDEPATH+=./openglwindow
 INCLUDEPATH+=./Guitar
 INCLUDEPATH+=./SyntTest
 
@@ -28,6 +28,8 @@ SOURCES += main.cpp\
     dsp/pvoc.cpp \
 #    dsp/psample.cpp \
     fft/fft.cpp \
+    openglwindow/openglwindow.cpp \
+    openglwindow/trianglewindow.cpp \
     qtaudiodriver.cpp \
     wave_in.cpp \
     ploter.cpp \
@@ -73,6 +75,8 @@ HEADERS  += mainwindow.h \
     common.h \
     fft/fft.h \
     complex.h \
+    openglwindow/openglwindow.h \
+    openglwindow/trianglewindow.h \
     qtaudiodriver.h \
     wave_in.h \
     dsp/pvoc.h \

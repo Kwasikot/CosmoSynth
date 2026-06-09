@@ -1,4 +1,5 @@
 #include <QFileDialog>
+#include <QDir>
 #include <QtConcurrentRun>
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
@@ -10,10 +11,12 @@
 #include "channelsdlg.h"
 #include "FM/fm_dialog.h"
 #include "synttestform.h"
+#include "openglwindow/trianglewindow.h"
 #include "happybirsday.h"
 #include "ui_nessyntform.h"
 #include "ui_fm_dialog.h"
 #include <QKeyEvent>
+#include <QSurfaceFormat>
 
 Ploter* p;
 Ploter* p2;
@@ -26,24 +29,21 @@ QString input_file;
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
-    ui(new Ui::MainWindow)
+    ui(new Ui::MainWindow),
+    gl_window(0)
 {
     ui->setupUi(this);
     isPlaying = false;
-
-    //p->plot->setGeometry(ui->waveFrame->rect());
-
-    //график spectrum
-    //p2 = new Ploter(ui->specFrame);
-    //p2->plot->setGeometry(ui->specFrame->rect());
-
-
 
     input_file = "oh-yeah-everything-is-fine.wav";
     connect(ui->actionSound_driver, SIGNAL(triggered(bool)), this, SLOT(on_sound_Settings()));
     connect(ui->actionPlay_happy_birsday, SIGNAL(triggered(bool)), this, SLOT(play_test_song()));
     connect(ui->actionLoadPatch, SIGNAL(triggered(bool)), this, SLOT(on_load_patch()));
     connect(ui->actionSavePatch, SIGNAL(triggered(bool)), this, SLOT(on_save_patch()));
+    connect(ui->pushButtonPlayMidi, SIGNAL(clicked()), this, SLOT(on_play_midi_clicked()));
+    connect(ui->pushButtonStopMidi, SIGNAL(clicked()), this, SLOT(on_stop_midi_clicked()));
+    connect(ui->pushButtonBrowseMidi, SIGNAL(clicked()), this, SLOT(on_browse_midi_clicked()));
+    reloadMidiFileList();
 
 
     FormantSyntForm* fwidget = new FormantSyntForm(this);
@@ -90,6 +90,16 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(ui->pianoWidget, SIGNAL(sigMouseKeyDown(int)),  fwidget3->synt, SLOT(on_key_press(int)));
     connect(ui->pianoWidget, SIGNAL(sigMouseKeyRelease(int)), fwidget3->synt, SLOT(on_key_release(int)));
 
+    QSurfaceFormat format;
+    format.setSamples(16);
+    gl_window = new TriangleWindow();
+    gl_window->setFormat(format);
+    gl_window->resize(600, 600);
+    gl_window->setAnimating(true);
+    gl_window->show();
+    QWidget* glWidget = QWidget::createWindowContainer(gl_window, this);
+    ui->tabWidget->insertTab(4, glWidget, QIcon(), "OpenGL");
+
     ui->tabWidget->setCurrentIndex(3);
 
     Test test;
@@ -132,41 +142,117 @@ void MainWindow::on_sound_Settings()
     dialog->show();
 }
 
+void MainWindow::reloadMidiFileList()
+{
+    const QString current = ui->comboBoxMidiFile->currentText();
+    ui->comboBoxMidiFile->clear();
+    QDir dir("./midi_data");
+    const QStringList files = dir.entryList(QStringList() << "*.txt", QDir::Files, QDir::Name);
+    for (const QString& file : files) {
+        if (file == "midinote2freq.txt")
+            continue;
+        ui->comboBoxMidiFile->addItem(file);
+    }
+    const int index = ui->comboBoxMidiFile->findText(current);
+    if (index >= 0)
+        ui->comboBoxMidiFile->setCurrentIndex(index);
+    else if (ui->comboBoxMidiFile->findText("happy_birsday.txt") >= 0)
+        ui->comboBoxMidiFile->setCurrentText("happy_birsday.txt");
+}
+
+QString MainWindow::selectedMidiFilePath() const
+{
+    const QString name = ui->comboBoxMidiFile->currentText();
+    if (name.isEmpty())
+        return QString();
+    return QDir("./midi_data").filePath(name);
+}
+
+void MainWindow::startMidiPlayback(const QString& fileName)
+{
+    if (fileName.isEmpty() || isPlaying)
+        return;
+
+    ChannelsDlg* channels_dlg = new ChannelsDlg(this);
+    if (!channels_dlg->exec()) {
+        delete channels_dlg;
+        return;
+    }
+
+    FMSynth* synt = new FMSynth();
+    synt->bEnabled = true;
+    synt->LoadPatch("./patches/" + channels_dlg->getPatch(0), 0);
+    synt->LoadPatch("./patches/" + channels_dlg->getPatch(1), 1);
+    synt->LoadPatch("./patches/" + channels_dlg->getPatch(9), 9);
+    synt->SetEnabledChannels(channels_dlg->getEnabledChannels());
+    delete channels_dlg;
+
+    hb_song = new Happybirsday();
+    hb_song->set_synth(synt);
+    connect(hb_song, SIGNAL(noteShow(QString)), ui->pianoWidget, SLOT(on_key_show(QString)));
+    connect(hb_song, SIGNAL(noteHide(QString)), ui->pianoWidget, SLOT(on_key_hide(QString)));
+    if (gl_window)
+        connect(hb_song, &Happybirsday::notePlay, gl_window, &TriangleWindow::notePlaySlot);
+
+    std::vector<Notestruct>* notes = new std::vector<Notestruct>();
+    *notes = hb_song->parse_hb_notes(fileName);
+    if (notes->empty()) {
+        delete notes;
+        delete hb_song;
+        hb_song = 0;
+        return;
+    }
+
+    QtConcurrent::run(hb_song, &Happybirsday::generate_play_wave, *notes);
+    hb_song->Play(notes, 0);
+    isPlaying = true;
+    ui->statusBar->showMessage(tr("Playing %1").arg(QFileInfo(fileName).fileName()));
+}
+
+void MainWindow::playMidiTxtFile(const QString& fileName)
+{
+    const QFileInfo info(fileName);
+    const int index = ui->comboBoxMidiFile->findText(info.fileName());
+    if (index >= 0)
+        ui->comboBoxMidiFile->setCurrentIndex(index);
+    startMidiPlayback(fileName);
+}
+
+void MainWindow::on_play_midi_clicked()
+{
+    startMidiPlayback(selectedMidiFilePath());
+}
+
+void MainWindow::on_stop_midi_clicked()
+{
+    if (!isPlaying || !hb_song)
+        return;
+    hb_song->Stop();
+    delete hb_song;
+    hb_song = 0;
+    isPlaying = false;
+    ui->statusBar->clearMessage();
+}
+
+void MainWindow::on_browse_midi_clicked()
+{
+    const QString fileName = QFileDialog::getOpenFileName(this,
+        tr("Open txt"), "./midi_data/", tr("Midi Files (*.txt)"));
+    if (fileName.isEmpty())
+        return;
+    const QString baseName = QFileInfo(fileName).fileName();
+    if (ui->comboBoxMidiFile->findText(baseName) < 0)
+        ui->comboBoxMidiFile->addItem(baseName);
+    ui->comboBoxMidiFile->setCurrentText(baseName);
+    startMidiPlayback(fileName);
+}
+
 void MainWindow::play_test_song()
 {
-    //synt.alsa->close();
-    if( !isPlaying)
-    {
-        FMSynth* synt = new FMSynth();
-        synt->bEnabled = true;
-        QString fileName = QFileDialog::getOpenFileName(this,
-              tr("Open txt"), "./midi_data/", tr("Midi Files (*.txt)"));
-        //QString piano_patch = "./patches/" + fwidget3->ui->comboBox->currentText() + ".patch";
-        ChannelsDlg* channels_dlg = new ChannelsDlg();
-        if( channels_dlg->exec() )
-        {
-            synt->LoadPatch("./patches/"+channels_dlg->getPatch(0),0);
-            //synt->LoadPatch(piano_patch,0);
-            synt->LoadPatch("./patches/"+channels_dlg->getPatch(1),1);
-            synt->LoadPatch("./patches/"+channels_dlg->getPatch(9),9);
-            synt->SetEnabledChannels(channels_dlg->getEnabledChannels());
-            hb_song = new Happybirsday();
-            hb_song->set_synth(synt);
-            connect(hb_song,SIGNAL(noteShow(QString)),ui->pianoWidget,SLOT(on_key_show(QString)));
-            connect(hb_song,SIGNAL(noteHide(QString)),ui->pianoWidget,SLOT(on_key_hide(QString)));
-            std::vector<Notestruct>* notes = new std::vector<Notestruct>();
-            *notes = hb_song->parse_hb_notes(fileName);
-            //hb_song->generate_play_wave(*notes);
-            QtConcurrent::run(hb_song, &Happybirsday::generate_play_wave, *notes);
-            hb_song->Play(notes,0);
-        }
-    }
+    if (!isPlaying)
+        on_browse_midi_clicked();
     else
-    {
-        hb_song->Stop();
-        delete hb_song;
-    }
-    isPlaying = !isPlaying;
+        on_stop_midi_clicked();
 }
 
 /*
@@ -314,9 +400,12 @@ void MainWindow::on_tabWidget_currentChanged(int index)
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+   Q_UNUSED(event);
    if( hb_song)
    {
        hb_song->Stop();
        delete hb_song;
    }
+   if (gl_window)
+       gl_window->hide();
 }

@@ -136,6 +136,7 @@ void Happybirsday::timerEvent(QTimerEvent *)
                     if(!(*ns).isShown)
                     {
                         emit noteShow(name);
+                        emit notePlay(song, (*ns));
                         (*ns).isShown = true;
                     }
 

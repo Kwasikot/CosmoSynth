@@ -1,0 +1,5 @@
+build/
+*.log
+aqtinstall.log
+*.pro.user
+*.user
