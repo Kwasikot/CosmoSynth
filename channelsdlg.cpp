@@ -2,6 +2,7 @@
 #include <QComboBox>
 #include "channelsdlg.h"
 #include "ui_channelsdlg.h"
+#include "FM/fm.h"
 
 ChannelsDlg::ChannelsDlg(QWidget *parent) :
     QDialog(parent),
@@ -9,24 +10,41 @@ ChannelsDlg::ChannelsDlg(QWidget *parent) :
 {
     ui->setupUi(this);
     QDir patches_dir("./patches");
-    if (patches_dir.exists())
-    {
-        QFileInfoList list = patches_dir.entryInfoList();
-        for (int i = 0; i < list.size(); ++i) {
-                 QFileInfo fileInfo = list.at(i);
-                 //fileInfo.fileName()
-                 for(int j=0; j < 10; j++)
-                 {
-                    QComboBox* combo = this->findChild<QComboBox*>("comboBox"+QString::number(j));
-                    if(fileInfo.fileName().size() > 2 )
-                      combo->addItem(fileInfo.fileName());
-                 }
-             }
+    if (patches_dir.exists()) {
+        const QStringList patchFiles = patches_dir.entryList(
+            QStringList() << "*.patch", QDir::Files, QDir::Name);
+        for (int j = 0; j < 10; ++j) {
+            QComboBox* combo = findChild<QComboBox*>("comboBox" + QString::number(j));
+            if (!combo)
+                continue;
+            combo->addItems(patchFiles);
+        }
     }
 
+    auto setDefault = [this](int channel, const char* patch) {
+        QComboBox* combo = findChild<QComboBox*>("comboBox" + QString::number(channel));
+        if (combo && combo->findText(patch) >= 0)
+            combo->setCurrentText(patch);
+    };
+    setDefault(0, "orc.patch");
+    setDefault(1, "E.organ.patch");
+    setDefault(9, "bell.patch");
 }
 
-int  ChannelsDlg::getEnabledChannels()
+void ChannelsDlg::applyTo(FMSynth* synt) const
+{
+    if (!synt)
+        return;
+
+    for (int i = 0; i < 10; ++i) {
+        const QString patch = getPatch(i);
+        if (!patch.isEmpty())
+            synt->LoadPatch("./patches/" + patch, i);
+    }
+    synt->SetEnabledChannels(getEnabledChannels());
+}
+
+int ChannelsDlg::getEnabledChannels() const
 {
     int word=0;
     word|=(ui->checkBox_1->isChecked() << 0);
@@ -42,7 +60,7 @@ int  ChannelsDlg::getEnabledChannels()
     return word;
 }
 
-QString ChannelsDlg::getPatch(int i)
+QString ChannelsDlg::getPatch(int i) const
 {
     QComboBox* combo = this->findChild<QComboBox*>("comboBox"+QString::number(i));
     return combo->currentText();

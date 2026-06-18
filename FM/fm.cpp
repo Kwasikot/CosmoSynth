@@ -55,10 +55,10 @@ void FMSynth::SavePatch(QString filename)
 
 void FMSynth::LoadPatch(QString filename, int n)
 {
-    if(n < 0 || n > 10) return;
+    if (n < 0 || n >= 10)
+        return;
     QFile file(filename);
-    if( file.open(QFile::ReadOnly | QFile::Truncate) )
-    {
+    if (file.open(QFile::ReadOnly)) {
         file.read((char*)&patches[n], sizeof(gui_params));
         file.close();
     }
@@ -66,7 +66,8 @@ void FMSynth::LoadPatch(QString filename, int n)
 
 void FMSynth::SetCurrentPatch(int n)
 {
-    if(n < 0 || n > 10) return;
+    if (n < 0 || n >= 10)
+        return;
     gui_params = patches[n];
 }
 

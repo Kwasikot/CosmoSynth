@@ -2,12 +2,12 @@
 
 FormantSynth is a formant-based software synthesizer with FM synthesis, a virtual piano, waveform plotting, and playback of MIDI-like note sequences stored as text files.
 
-Fork / Windows build: [Kwasikot on X](https://x.com/Kwazikot)  
+Windows build: [Kwasikot on X](https://x.com/Kwazikot)  
 License: GPL
 
 ## History
 
-I originally wrote this program by hand in C++, following one of the classic MIT articles on formant synthesis. In a later fork I added an OpenGL visualization — a small universe with particle streams driven by the music and a piano-roll layout of the notes — but the glue code (`TriangleWindow`, shaders, and `Scene.h`) was never committed to git. The particle engine itself survived in the another fork and has now been restored in this build.
+I originally wrote this program by hand in C++, following one of the classic MIT articles on formant synthesis. In a later version I added an OpenGL visualization — a small universe with particle streams driven by the music and a piano-roll layout of the notes — but the glue code (`TriangleWindow`, shaders, and `Scene.h`) was never committed to git. The particle engine survived in a private branch and has now been restored in this build.
 
 This Windows build was put together with the help of a coding agent. Going forward, I will most likely keep extending the project through vibe coding — quick, iterative experiments rather than a strict long-term roadmap.
 

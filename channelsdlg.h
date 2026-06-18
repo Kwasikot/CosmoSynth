@@ -3,6 +3,8 @@
 
 #include <QDialog>
 
+class FMSynth;
+
 namespace Ui {
 class ChannelsDlg;
 }
@@ -14,8 +16,9 @@ class ChannelsDlg : public QDialog
 public:
      Ui::ChannelsDlg *ui;
     explicit ChannelsDlg(QWidget *parent = 0);
-    QString getPatch(int i);
-    int     getEnabledChannels();
+    QString getPatch(int i) const;
+    int     getEnabledChannels() const;
+    void    applyTo(FMSynth* synt) const;
     ~ChannelsDlg();
 
 };

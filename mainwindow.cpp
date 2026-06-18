@@ -187,10 +187,7 @@ void MainWindow::startMidiPlayback(const QString& fileName)
 
     FMSynth* synt = new FMSynth();
     synt->bEnabled = true;
-    synt->LoadPatch("./patches/" + channels_dlg->getPatch(0), 0);
-    synt->LoadPatch("./patches/" + channels_dlg->getPatch(1), 1);
-    synt->LoadPatch("./patches/" + channels_dlg->getPatch(9), 9);
-    synt->SetEnabledChannels(channels_dlg->getEnabledChannels());
+    channels_dlg->applyTo(synt);
     delete channels_dlg;
 
     hb_song = new Happybirsday();

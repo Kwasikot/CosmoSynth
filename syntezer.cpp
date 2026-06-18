@@ -108,5 +108,7 @@ void Syntezer::on_key_release(int key_code)
 
 bool Syntezer::isChannelEnabled(int n_channel)
 {
-    return (enabledChannels >> n_channel)&1;
+    if (n_channel < 0 || n_channel >= 16)
+        return false;
+    return (enabledChannels >> n_channel) & 1;
 }
